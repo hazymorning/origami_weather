@@ -1929,13 +1929,15 @@ function forecastLabel(dt, daily, hass) {
   const date = new Date(dt), options = daily ? { weekday: "short" } : { hour: "numeric", minute: "2-digit" }, format = dateFormat(hass, options);
   return options.hourCycle === "h12" && dateFormat(hass, { minute: "numeric" }, "en").format(date) === "0" ? dateFormat(hass, { hour: "numeric" }).format(date) : format.format(date);
 }
+var isHebrew = (language) => String(language).split("-")[0] === "he";
+var notAvailable = (hass) => isHebrew(hass.language) && hass.localize("state.default.unavailable") || "N/A";
 var DATE_CODE = /%(-?)([aAbBdmyYHIMSp])/g;
 var DATE_NAMES = { a: { weekday: "short" }, A: { weekday: "long" }, b: { month: "short" }, B: { month: "long" } };
 var isDatePattern = (v) => typeof v === "string" && v.search(DATE_CODE) >= 0;
 function strftime(hass, dt, format) {
   if (!dt || !isDatePattern(format)) return "";
   const date = new Date(dt), n = wallParts(hass, date);
-  const numbers = { d: n.day, m: n.month, y: n.year.slice(-2), Y: n.year, H: n.hour, I: String(n.hour % 12 || 12).padStart(2, "0"), M: n.minute, S: n.second, p: n.hour < 12 ? "AM" : "PM" };
+  const numbers = { d: n.day, m: n.month, y: n.year.slice(-2), Y: n.year, H: n.hour, I: String(n.hour % 12 || 12).padStart(2, "0"), M: n.minute, S: n.second, p: isHebrew(hass.language) ? dateFormat(hass, { hour: "numeric", hourCycle: "h12" }).formatToParts(date).find((p) => p.type === "dayPeriod").value : n.hour < 12 ? "AM" : "PM" };
   return format.replace(DATE_CODE, (_, flag, c) => DATE_NAMES[c] ? dateFormat(hass, { calendar: "gregory", ...DATE_NAMES[c] }).format(date) : flag ? numbers[c].replace(/^0/, "") : numbers[c]);
 }
 var Z = Object.freeze({ ...Object.fromEntries(["sky", "pictures", "layer-sky", "stars", "sun", "pictures-front", "layer-back", "weather", "layer-middle", "near", "tint", "edge", "layer-base"].map((name, i, all) => [name, i - all.length])), free: 10 });
@@ -2248,12 +2250,12 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
   }
   static async getConfigElement() {
     if (!customElements.get("origami-weather-editor")) {
-      await import("./origami-weather-editor-R5QL4VJW.js");
+      await import("./origami-weather-editor-OFOTRCDX.js");
     }
     return Object.assign(document.createElement("origami-weather-editor"), { migrate: _WeatherCard._migrateConfig });
   }
   static async getStubConfig(hass) {
-    const { buildStubConfig } = await import("./layout-presets-S2LNF6XF.js");
+    const { buildStubConfig } = await import("./layout-presets-AUM6LDJV.js");
     return buildStubConfig(hass);
   }
   static _migrateConfig(config) {
@@ -2500,7 +2502,7 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
     console.warn('Origami Weather: color_mode "sun" requires a sun entity. Tried sun.sun but it was not found; falling back to light. Set sun_entity if your sun entity has a custom ID.');
   }
   _resolveSensorValue(hass, entityId, attribute) {
-    let formatted = "N/A", haFormatted = false, rawNumeric = null, date;
+    let formatted = notAvailable(hass), haFormatted = false, rawNumeric = null, date;
     const sensor = hass.states[entityId];
     if (sensor && attribute) {
       const own = attribute === "last_changed" || attribute === "last_updated", raw = own ? sensor[attribute] : sensor.attributes[attribute];
@@ -2604,7 +2606,7 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
   _resolveForecastValue(hass, button) {
     const type = button.forecast === "hourly" ? "hourly" : "daily";
     const offset = Math.max(0, parseInt(button.forecast_offset, 10) || 0);
-    const missing = { formatted: "N/A", condition: null, datetime: null };
+    const missing = { formatted: notAvailable(hass), condition: null, datetime: null };
     const st = hass.states[button.entity], sf = st && st.attributes ? Number(st.attributes.supported_features) : NaN;
     if (Number.isFinite(sf) && !(sf & (type === "hourly" ? 2 : 1))) return missing;
     const forecast = this._forecastList(hass, button.entity, type);
@@ -2657,7 +2659,7 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
           return { value: value4, unit: hasFormat ? txt.format : "", tight: true, sig: `forecast:datetime|${value4}` };
         }
         const raw = ctx.forecastEntry[txt.attribute];
-        if (raw == null) return { value: "N/A", unit: "", tight: true, sig: `forecast:${txt.attribute}|na` };
+        if (raw == null) return { value: notAvailable(hass), unit: "", tight: true, sig: `forecast:${txt.attribute}|na` };
         if (txt.attribute === "condition" && typeof raw === "string") {
           const value4 = typeof hass.localize === "function" && hass.localize(`component.weather.entity_component._.state.${raw}`) || raw;
           return { value: value4, unit: hasFormat ? txt.format : "", tight: true, sig: `forecast:condition|${value4}` };
@@ -3048,7 +3050,7 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
             .buttons-row.align-end:where(.row-grid, .has-visible-count) > .button:not(.align-start, .align-center, .align-end, .align-spread) { justify-content: flex-end; text-align: end; }
             .buttons-row.align-center > .button:not(.format-vertical, .align-start, .align-center, .align-end, .align-spread) { justify-content: center; }
             .buttons-row.align-spread > .button:not(.format-vertical, .align-start, .align-center, .align-end, .align-spread) { flex: 1 1 0; justify-content: flex-start; }
-            .buttons-row.align-spread > .button:not(.format-vertical, .align-start, .align-center, .align-end, .align-spread) > .button-text:last-child { margin-left: auto; }
+            .buttons-row.align-spread > .button:not(.format-vertical, .align-start, .align-center, .align-end, .align-spread) > .button-text:last-child { margin-inline-start: auto; }
             .buttons-row.align-start > .button.format-vertical:not(.align-start, .align-center, .align-end, .align-spread) { align-items: flex-start; text-align: start; }
             .buttons-row.align-end > .button.format-vertical:not(.align-start, .align-center, .align-end, .align-spread) { align-items: flex-end; text-align: end; }
             .buttons-row.has-visible-count > .button.format-vertical { align-content: center; }
@@ -3060,10 +3062,11 @@ var WeatherCard = class _WeatherCard extends HTMLElement {
             .button .button-icon svg.weather-icon { display: block; width: var(--weather-icon-size, 1.1em); height: var(--weather-icon-size, 1.1em); opacity: 0.9; }
             @media (max-resolution: 1.49dppx) { svg.weather-icon .rays { stroke-width: 2; } }
             .button .button-icon img.custom-bottom-icon { display: block; height: var(--weather-icon-size, 1.1em); width: var(--weather-icon-size, 1.1em); object-fit: contain; }
+            .button .button-text bdi { unicode-bidi: plaintext; }
             .button .button-text { flex: 0 1 auto; min-width: 0; max-width: 100%; line-height: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: var(--_button-no-bg-shadow, none); padding: 0.1em 0.06em; margin: -0.1em -0.06em; }
             .button .button-text:empty { display: none; }
             .button .button-text.marquee-host { flex: 1 1 auto; }
-            .button .button-text .fancy-unit { font-size: 0.55em; font-weight: 500; opacity: 0.7; vertical-align: baseline; position: relative; top: -0.45em; margin-left: 3px; }
+            .button .button-text .fancy-unit { font-size: 0.55em; font-weight: 500; opacity: 0.7; vertical-align: baseline; position: relative; top: -0.45em; margin-inline-start: 3px; }
             .button.icon-only { column-gap: 0; row-gap: 0; }
             .button.with-bg { --_bg: var(--origami-bottom-bg-color, var(--_text-bg)); background: var(--_bg); padding: var(--origami-buttons-padding, 5px 10px); text-shadow: none; border-radius: var(--origami-bottom-bg-radius, var(--_button-radius)); align-items: center; border: var(--origami-bg-border, var(--ha-card-border-width, 1px) solid var(--_text-bg-border, transparent)); box-shadow: var(--_origami-button-shadow); }
             .button.with-bg.blurred { backdrop-filter: var(--origami-bottom-bg-filter, blur(10px)); -webkit-backdrop-filter: var(--origami-bottom-bg-filter, blur(10px)); }
@@ -3781,7 +3784,7 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
     };
     const resolved = this._resolveButtonText(hass, button, txt, textCtx);
     const value = escapeHtml(resolved.value), unit = escapeHtml(resolved.unit);
-    const content = txt.fancy_unit === true ? `${value}<span class="fancy-unit">${unit}</span>` : resolved.tight ? `${value}${unit}` : unit ? `${value} ${unit}` : value;
+    const content = `<bdi>${txt.fancy_unit === true ? `${value}<span class="fancy-unit">${unit}</span>` : resolved.tight ? `${value}${unit}` : unit ? `${value} ${unit}` : value}</bdi>`;
     const overflow = (txt.overflow || "ellipsis").toString().toLowerCase().trim();
     const txtStyles = [];
     if (txt.size) txtStyles.push(`font-size:${cssLength(txt.size)}`);
@@ -4502,7 +4505,14 @@ var CARD_NAME = "origami-weather";
 if (!customElements.get(CARD_NAME)) {
   customElements.define(CARD_NAME, WeatherCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: CARD_NAME, name: "Origami Weather", description: "A flexible weather card for Home Assistant." });
+  window.customCards.push({
+    type: CARD_NAME,
+    name: "Origami Weather",
+    documentationURL: "https://github.com/hazymorning/origami_weather",
+    get description() {
+      return isHebrew(document.documentElement.lang) ? "\u05DB\u05E8\u05D8\u05D9\u05E1 \u05DE\u05D6\u05D2 \u05D0\u05D5\u05D5\u05D9\u05E8 \u05D2\u05DE\u05D9\u05E9 \u05DC\u05BEHome Assistant." : "A flexible weather card for Home Assistant.";
+    }
+  });
 } else {
   console.info(`%c ${CARD_NAME} already defined`, "color: orange; font-weight: bold;");
 }

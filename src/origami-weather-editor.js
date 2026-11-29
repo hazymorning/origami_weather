@@ -646,7 +646,7 @@ class WeatherCardEditor extends LitElement {
         const val = (this._formData || {})[name];
         return html`<div class="clearable-field">
             ${this._renderForm([{ name, selector: { text: {} } }])}
-            ${val ? html`<button type="button" class="clear-btn" title=${this._t("Clear")}@click=${() => this._updateField(name, "")}><ha-icon icon="mdi:close"></ha-icon></button>` : ""}
+            ${val ? html`<button type="button" class="clear-btn" title=${this._t("Clear")} @click=${() => this._updateField(name, "")}><ha-icon icon="mdi:close"></ha-icon></button>` : ""}
         </div>`;}
     _renderDisclosure(label, content) {
         const isAdvanced = label === "Advanced options";
@@ -1166,7 +1166,7 @@ class WeatherCardEditor extends LitElement {
                 <div class="clearable-field">
                     <ha-form .hass=${this.hass} .data=${{ icon_path: el.icon_path || "" }} .schema=${[{ name: "icon_path", selector: { text: {} } }]} .computeLabel=${() => this._t(LABELS.icon_path || "Icon folder")}
                         @value-changed=${(e) => { e.stopPropagation(); const v = (e.detail && e.detail.value && e.detail.value.icon_path) || ""; const n = { ...el }; if (v) n.icon_path = v; else delete n.icon_path; updateEl(ei, n); }}></ha-form>
-                    ${el.icon_path ? html`<button type="button" class="clear-btn" title=${this._t("Clear")}@click=${() => patchEl({}, ["icon_path"])}><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
+                    ${el.icon_path ? html`<button type="button" class="clear-btn" title=${this._t("Clear")} @click=${() => patchEl({}, ["icon_path"])}><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
                 <div class="vcb-grid">${elCss("icon_size", "Size", "auto")}${elCss("icon_padding", "Padding", "auto")}</div>
                 ${spacing || ""}
                 <div class="toggle-group"><label class="toggle-row"><span>${this._t("Background")}</span>

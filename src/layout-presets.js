@@ -1,10 +1,12 @@
+import { localize } from './localize.js';
+
 export const PRESET_ENTITY_TOKEN = '__WEATHER__';
 
 const text = (extra) => ({ type: 'text', ...extra });
 const icon = (name, extra) => ({ type: 'icon', icon: name, ...extra });
 const CARD_COLOR = 'var(--origami-card-bg-color, var(--ha-card-background, var(--card-background-color, #fff)))';
 const CARD_TINT = (percent, color = CARD_COLOR) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
-const dayName = (offset) => offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : `In ${offset} days`;
+const dayName = (offset) => offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : ['In {n} days', { n: offset }];
 const days = (first, build) => Array.from({ length: 10 - first }, (_, i) => build(first + i));
 const cardSwitch = (name) => ({ tap: { action: 'toggle', entity: `origami.${name}` }, tab: (state) => ({ action: 'toggle', entity: `origami.${name}`, state }), shown: (state) => [{ condition: 'state', entity: `origami.${name}`, state }] });
 const nextSun = (rising) => ({ entity: 'sun.sun', attribute: rising ? 'next_rising' : 'next_setting', visibility: [{ condition: 'state', entity: 'sun.sun', state: rising ? 'below_horizon' : 'above_horizon' }] });
@@ -232,7 +234,7 @@ const sunTime = (rising) => ({
 });
 
 const room = (label) => ({
-    name: `Room: ${label}`,
+    name: ['Room: {room}', { room: label }],
     entity: PRESET_ENTITY_TOKEN,
     attribute: 'temperature',
     style: 'vertical',
@@ -438,7 +440,7 @@ const panelTile = (name, iconName, label, value, top) => ({
 });
 
 const panelHour = (offset) => ({
-    name: offset === 0 ? 'Next hour' : `In ${offset + 1} hours`,
+    name: offset === 0 ? 'Next hour' : ['In {n} hours', { n: offset + 1 }],
     entity: PRESET_ENTITY_TOKEN,
     forecast: 'hourly',
     forecast_offset: offset,
@@ -571,16 +573,6 @@ export const LAYOUT_PRESETS = Object.freeze([
     }
 ]);
 
-const deepClone = (value) => {
-    if (Array.isArray(value)) return value.map(deepClone);
-    if (value && typeof value === 'object') {
-        const out = {};
-        for (const k of Object.keys(value)) out[k] = deepClone(value[k]);
-        return out;
-    }
-    return value;
-};
-
 export const rebindPresetEntities = (value, entity) => {
     if (Array.isArray(value)) return value.map((v) => rebindPresetEntities(v, entity));
     if (value && typeof value === 'object') {
@@ -592,9 +584,32 @@ export const rebindPresetEntities = (value, entity) => {
     return value;
 };
 
-export const instantiatePreset = (preset, entity) => rebindPresetEntities(deepClone(preset.config), entity);
+const isRTL = (hass) => !!(hass && hass.translationMetadata && hass.translationMetadata.translations && (hass.translationMetadata.translations[hass.language || 'en'] || {}).isRTL);
+
+const mirror = (key, value) => {
+    if (typeof value !== 'string') return value;
+    if (key === 'position_anchor') return value.replace(/left|right/, (side) => side === 'left' ? 'right' : 'left');
+    const sides = value.split(' ');
+    return /^(margin|padding|button_padding)$/.test(key) && sides.length === 4 && !value.includes('(') ? [sides[0], sides[3], sides[2], sides[1]].join(' ') : value;
+};
+
+const localizePreset = (value, hass) => {
+    if (Array.isArray(value)) return value.map((v) => localizePreset(v, hass));
+    if (!value || typeof value !== 'object') return value;
+    const out = {};
+    for (const k of Object.keys(value)) {
+        const v = value[k];
+        if (k === 'name' || (k === 'text' && typeof v === 'string')) {
+            const [key, vars = {}] = [].concat(v);
+            out[k] = localize(hass, key, Object.fromEntries(Object.entries(vars).map(([n, x]) => [n, localize(hass, x)])));
+        } else out[k] = isRTL(hass) ? mirror(k, localizePreset(v, hass)) : localizePreset(v, hass);
+    }
+    return out;
+};
+
+export const instantiatePreset = (preset, entity, hass) => rebindPresetEntities(localizePreset(preset.config, hass), entity);
 
 export const buildStubConfig = (hass) => {
     const entity = hass ? Object.keys(hass.states).find((e) => e.startsWith('weather.')) || 'weather.home' : 'weather.home';
-    return { weather_entity: entity, ...instantiatePreset(LAYOUT_PRESETS[0], entity) };
+    return { weather_entity: entity, ...instantiatePreset(LAYOUT_PRESETS[0], entity, hass) };
 };

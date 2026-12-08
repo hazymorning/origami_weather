@@ -165,4 +165,4 @@ The card is made to run smoothly on wall tablets and older phones too. Pictures 
 
 </details>
 
-<sub>Origami Weather continues a hobby project from early 2026, first called Atmospheric Weather Card on an earlier GitHub account. AI is used as a tool in this project.</sub>
+<sub>Origami Weather began as Atmospheric Weather Card, a hobby project started in early 2026 on an earlier GitHub account. AI is one of the tools used in its development.</sub>

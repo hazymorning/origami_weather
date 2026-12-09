@@ -1,6 +1,7 @@
 import { MOON_SURFACE, BALLOON_SHEET, OLD_HOME_IMAGE } from './image-assets.js';
+import { CARD_NAME, CARD_TITLE, EDITOR_NAME } from './card-name.js';
 console.info(
-    "%c ◪ Origami Weather ",
+    `%c ◪ ${CARD_TITLE} `,
     "color: #fff; border-radius: 6px; background: linear-gradient(135deg, #888 0%, #000 100%); font-family: 'Helvetica Neue', Helvetica, sans-serif; font-weight: bold; padding: 4px 8px;"
 );
 for (const _prop of ['--origami-fade-start', '--origami-fade-end', '--origami-gauge-pos']) {
@@ -1928,10 +1929,10 @@ class WeatherCard extends HTMLElement {
         return false;
     }
     static async getConfigElement() {
-        if (!customElements.get("origami-weather-editor")) {
+        if (!customElements.get(EDITOR_NAME)) {
             await import("./origami-weather-editor.js");
         }
-        return Object.assign(document.createElement("origami-weather-editor"), { migrate: WeatherCard._migrateConfig });
+        return Object.assign(document.createElement(EDITOR_NAME), { migrate: WeatherCard._migrateConfig });
     }
     static async getStubConfig(hass) {
         const { buildStubConfig } = await import('./layout-presets.js');
@@ -3997,12 +3998,11 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
         if (this._animId !== null) { cancelAnimationFrame(this._animId); this._animId = null; }
     }
 }
-const CARD_NAME = 'origami-weather';
 if (!customElements.get(CARD_NAME)) {
     customElements.define(CARD_NAME, WeatherCard);
     window.customCards = window.customCards || [];
     window.customCards.push({
-        type: CARD_NAME, name: 'Origami Weather', documentationURL: 'https://github.com/hazymorning/origami_weather',
+        type: CARD_NAME, name: CARD_TITLE, documentationURL: 'https://github.com/hazymorning/origami_weather',
         get description() { return isHebrew(document.documentElement.lang) ? 'כרטיס מזג אוויר גמיש ל־Home Assistant.' : 'A flexible weather card for Home Assistant.'; }
     });
 } else {

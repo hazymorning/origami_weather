@@ -3,7 +3,9 @@
   "private": true,
   "scripts": {
     "prebuild": "node -e \"const fs = require('fs'); for (const f of fs.readdirSync('dist')) if (f.endsWith('.js')) fs.rmSync('dist/' + f)\"",
-    "build": "esbuild src/origami-weather.js --bundle --splitting --format=esm --chunk-names=[name]-[hash] --legal-comments=inline --outdir=dist"
+    "build": "esbuild src/origami-weather.js --bundle --splitting --format=esm --chunk-names=[name]-[hash] --legal-comments=inline --outdir=dist",
+    "prebuild:beta": "node -e \"const fs = require('fs'); fs.rmSync('dist-beta', { recursive: true, force: true }); fs.cpSync('dist/diorama', 'dist-beta/diorama', { recursive: true })\"",
+    "build:beta": "esbuild src/origami-weather.js --bundle --splitting --format=esm --chunk-names=[name]-[hash] --legal-comments=inline --define:ORIGAMI_BETA=true --outdir=dist-beta"
   },
   "dependencies": {
     "lit": "3.2.1"

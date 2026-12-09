@@ -1,6 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { LAYOUT_PRESETS, instantiatePreset } from "./layout-presets.js";
 import { localize, localizeTemplate } from "./localize.js";
+import { EDITOR_NAME } from "./card-name.js";
 const LABELS = Object.freeze({
     weather_entity: "", sun_entity: "Sun entity",
     sun_size: "Sun diameter", moon_size: "Moon diameter", sun_moon_x: "Horizontal position", sun_moon_y: "Vertical position",
@@ -2190,5 +2191,5 @@ class WeatherCardEditor extends LitElement {
                     <ha-icon icon="mdi:checkbox-multiple-blank-outline"></ha-icon>
                     <span>${this._t("Content")}</span></div>
                 ${this._renderButtonContainersEditor()}</ha-expansion-panel>`;}}
-if (!customElements.get("origami-weather-editor")) {
-    customElements.define( "origami-weather-editor", WeatherCardEditor);}
+if (!customElements.get(EDITOR_NAME)) {
+    customElements.define(EDITOR_NAME, WeatherCardEditor);}

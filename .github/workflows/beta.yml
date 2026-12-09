@@ -31,5 +31,6 @@ jobs:
           touch dist-beta/.nojekyll
           git add -f dist-beta
           tree=$(git write-tree --prefix=dist-beta/)
-          commit=$(git commit-tree "$tree" -m "Beta from $GITHUB_REF_NAME ${GITHUB_SHA::7}")
+          commit=$(git commit-tree "$tree" -m "Beta build ${GITHUB_SHA::7}")
           git push -f origin "$commit:refs/heads/beta-pages"
+          echo "Beta: https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/origami-weather.js" >> "$GITHUB_STEP_SUMMARY"

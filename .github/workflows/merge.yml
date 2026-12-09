@@ -1,0 +1,42 @@
+name: Merge
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: merge
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          git config user.name "$ACTOR"
+          git config user.email "$ACTOR_ID+$ACTOR@users.noreply.github.com"
+          case "$BRANCH" in next|beta-pages) echo "::error::Pick the branch to merge under 'Use workflow from', not $BRANCH."; exit 1;; esac
+          git fetch origin main next
+          if [ "$BRANCH" != main ]; then
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+          git fetch origin main next
+          git checkout -B next origin/next
+          git merge --no-edit origin/main
+          git push origin next
+          gh workflow run build.yml --ref main
+          gh workflow run beta.yml --ref next
+          if [ "$BRANCH" = main ]; then
+            echo "Merged main into next. The beta is being rebuilt." >> "$GITHUB_STEP_SUMMARY"
+          else
+            git push origin --delete "$BRANCH"
+            gh run list --branch "$BRANCH" --status completed --limit 100 --json databaseId --jq '.[].databaseId' | xargs -r -n1 gh run delete
+            echo "Merged $BRANCH into main and next, then deleted it. The beta is being rebuilt." >> "$GITHUB_STEP_SUMMARY"
+          fi

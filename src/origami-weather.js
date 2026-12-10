@@ -1165,7 +1165,7 @@ const WeatherEffects = (() => {
         }
         return heroes;
     }
-    function _drawStars(inst, ctx, w, h, s, t, dt) {
+    function _drawStars(inst, ctx, w, h, s, t, dt, still) {
         const st = inst.stars;
         const W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s));
         const fieldKey = `${st.count}|${W}|${H}`;
@@ -1200,7 +1200,7 @@ const WeatherEffects = (() => {
             ctx.fill();
         }
         ctx.globalCompositeOperation = 'source-over';
-        _drawMeteors(st, ctx, w, h, dt, t);
+        if (!still) _drawMeteors(st, ctx, w, h, dt, t);
         ctx.globalAlpha = 1;
     }
     function create() {
@@ -1320,7 +1320,7 @@ const WeatherEffects = (() => {
         if (inst.stars) {
             const sc = starCtx || ctx;
             if (starCtx) { starCtx.setTransform(s, 0, 0, s, 0, 0); starCtx.clearRect(0, 0, w, h); }
-            _drawStars(inst, sc, w, h, s, t, dt);
+            _drawStars(inst, sc, w, h, s, t, dt, env.still);
             if (env.moon && env.moon.lit) {
                 const k = env.moon.r / 50;
                 sc.setTransform(s * k, 0, 0, s * k, s * (env.moon.x - env.moon.r), s * (env.moon.y - env.moon.r));
@@ -1472,7 +1472,10 @@ const WeatherEffects = (() => {
         ctx.setTransform(s, 0, 0, s, 0, 0);
         return true;
     }
-    return Object.freeze({ hasClouds: _hasClouds, hasMist: _hasMist, birdActivity: _birdActivity, balloonActivity: _balloonActivity, planeActivity: _planeActivity, create, set, frame });
+    function ready(inst) {
+        return (!inst.cloud || !inst.cloud.puffs.length || !!inst.cloudImg()) && (!inst.mist || !!_getMistImg()) && (!inst.birds || !!_getBirdImg()) && (!inst.balloon || !!_getBalloonImg()) && (!inst.planes || !!_getPlaneImg());
+    }
+    return Object.freeze({ hasClouds: _hasClouds, hasMist: _hasMist, birdActivity: _birdActivity, balloonActivity: _balloonActivity, planeActivity: _planeActivity, create, set, frame, ready });
 })();
 const ESCAPE_MAP = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
 const escapeHtml = (v) => String(v).replace(/["&<>]/g, c => ESCAPE_MAP[c]);
@@ -1696,6 +1699,10 @@ class WeatherCard extends HTMLElement {
         this._sunMoonSig = null;
         this._sunMoonActive = false;
         this._moonPhaseApplied = null;
+        this._still = false;
+        this._motionPaused = false;
+        this._motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this._boundMotion = this._applyMotion.bind(this);
     }
     connectedCallback() {
         if (!this._resizeObserver) {
@@ -1723,6 +1730,8 @@ class WeatherCard extends HTMLElement {
         this._observeCurves(this.shadowRoot);
         this._observeCorners(this.shadowRoot);
         document.addEventListener('visibilitychange', this._boundDocVisibility);
+        this._motionQuery.addEventListener('change', this._boundMotion);
+        this._applyMotion();
         this._scheduleClockTick();
         if (this._hasReceivedFirstHass) { this._syncForecasts(); this._tryInitialize(); }
     }
@@ -1758,6 +1767,7 @@ class WeatherCard extends HTMLElement {
         this._isVisible = false;
         this.removeEventListener('click', this._boundTap);
         document.removeEventListener('visibilitychange', this._boundDocVisibility);
+        this._motionQuery.removeEventListener('change', this._boundMotion);
         this._initializationComplete = false;
         this._lastSnapshot = null;
         this._lastEffectsTime = 0;
@@ -1815,6 +1825,7 @@ class WeatherCard extends HTMLElement {
             this._defaultBgActive = false;
         }
         this._applyConfigStyles();
+        this._applyMotion();
         if (this._lastState) this._syncEffects(this._lastState);
         if (this._initializationComplete && this._isVisible) this._startAnimation();
         if (this.isConnected) this._scheduleClockTick();
@@ -2136,14 +2147,21 @@ class WeatherCard extends HTMLElement {
     _drawMoon() {
         const cv = this._elements && this._elements.moonCanvas, p = this._moonPhaseApplied;
         if (!cv || p == null) return;
-        const size = Math.min(320, Math.round(cv.clientWidth * (window.devicePixelRatio || 1))), key = `${p}|${size}`;
+        const size = Math.min(320, Math.round(cv.clientWidth * 11 / 24 * (window.devicePixelRatio || 1))), key = `${p}|${size}`;
         if (!size || this._moonKey === key) return;
         this._moonKey = key;
         _moonPhoto().then((photo) => {
             if (!photo || this._moonKey !== key) return;
-            cv.width = cv.height = size;
-            const last = _moonImageData.last;
-            cv.getContext('2d').putImageData(last && last.key === key ? last.data : (_moonImageData.last = { key, data: _moonImageData(photo, size, p) }).data, 0, 0);
+            const last = _moonImageData.last, data = last && last.key === key ? last.data : (_moonImageData.last = { key, data: _moonImageData(photo, size, p) }).data;
+            const pad = Math.round(size * 13 / 22), n = size + pad * 2, unit = size / 1.1, layer = () => Object.assign(document.createElement('canvas'), { width: n, height: n });
+            const moon = layer(), rim = layer(), r = rim.getContext('2d');
+            moon.getContext('2d').putImageData(data, pad, pad);
+            r.shadowColor = 'rgba(232, 238, 255, 0.45)'; r.shadowBlur = unit * 0.1;
+            r.drawImage(moon, 0, 0);
+            cv.width = cv.height = n;
+            const x = cv.getContext('2d');
+            x.shadowColor = 'rgba(214, 228, 255, 0.42)'; x.shadowBlur = unit * 0.48;
+            x.drawImage(rim, 0, 0);
         });
     }
     static _moonPhase() { return (Date.now() - 947182440000) / 2551442877 % 1; }
@@ -2573,8 +2591,7 @@ class WeatherCard extends HTMLElement {
                     transparent 100%);
                 animation: wbkMoonGlow 14s ease-in-out infinite; }
             #card-root.scheme-light #sun-moon .moon-glow { --_moon-glow: rgba(190,208,234,0.34); }
-            #sun-moon .moon-disc { position: absolute; inset: -5%; width: 110%; height: 110%; }
-            #sun-moon .moon-disc { filter: drop-shadow(0 0 calc(var(--origami-sun-moon-size, 80px) * 0.05) rgba(232, 238, 255, 0.45)) drop-shadow(0 0 calc(var(--origami-sun-moon-size, 80px) * 0.24) rgba(214, 228, 255, 0.42)); }
+            #sun-moon .moon-disc { position: absolute; inset: -70%; width: 240%; height: 240%; }
             #card-root.scheme-light #sun-moon .moon-disc { opacity: 0.92; }
             #sun-moon .moon { opacity: 0; }
             #sun-moon.is-astro-night .sun { opacity: 0; }
@@ -2809,7 +2826,7 @@ class WeatherCard extends HTMLElement {
             .cards-group { pointer-events: none; align-self: stretch; box-sizing: border-box; }
             .cards-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
             .cards-row > * { pointer-events: auto; }
-            #card-root.is-offscreen :is(.marquee-track, .haze-layer, .sun-glow, .moon-glow), #card-root.is-offscreen .sun-disc::before, #card-root.is-offscreen .sun-disc::after, #card-root.is-offscreen #sun-moon-layer::before { animation-play-state: paused; }
+            #card-root:is(.is-offscreen, .is-still) :is(.marquee-track, .haze-layer, .sun-glow, .moon-glow, .button-loader span), #card-root:is(.is-offscreen, .is-still) .sun-disc::before, #card-root:is(.is-offscreen, .is-still) .sun-disc::after, #card-root:is(.is-offscreen, .is-still) #sun-moon-layer::before { animation-play-state: paused; }
 `;
     }
     _initDOM() {
@@ -3198,6 +3215,7 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
         if (anyRowRebuilt) {
             this._nativeIconCache = null;
             this._refreshMarqueeObservation();
+            this._syncMotion();
         }
         this._pinScrollOrigins();
         const hasNativeIcons = allRendered.some(r => r.showIcon && r.iconStrategy === 'native');
@@ -3586,6 +3604,7 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
             this._syncEffectColors();
             this._weatherBgActive = true;
             this._startAnimation();
+            this._syncMotion();
         };
         if (/^\.(mp4|webm)$/i.test(exts[idx])) {
             const video = document.createElement('video');
@@ -3795,6 +3814,7 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
         const entry = entries[0], wasVisible = this._isVisible;
         this._isVisible = entry.isIntersecting;
         if (this._elements?.root) this._elements.root.classList.toggle('is-offscreen', !this._isVisible);
+        this._syncMotion();
         if (this._isVisible && !wasVisible) {
             this._startAnimation();
             this._remeasureVerticalRows();
@@ -3810,6 +3830,25 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
             if (this._isVisible) this._startAnimation();
             this._clockTick();
         }
+    }
+    _applyMotion() {
+        const root = this._elements && this._elements.root, a = this._config && this._config.animations;
+        if (!root) return;
+        this._still = a === false || (a !== true && this._motionQuery.matches);
+        root.classList.toggle('is-still', this._still);
+        this._syncMotion();
+        this._stopAnimation();
+        this._startAnimation();
+    }
+    _syncMotion() {
+        const pause = this._still || !this._isVisible;
+        if (!pause && !this._motionPaused) return;
+        this._motionPaused = pause;
+        for (const svg of this.shadowRoot.querySelectorAll('svg.weather-icon')) {
+            if (pause) svg.pauseAnimations(); else svg.unpauseAnimations();
+        }
+        const video = this._elements && this._elements.weatherBg && this._elements.weatherBg.querySelector('video');
+        if (video) { if (pause) video.pause(); else video.play().catch(() => {}); }
     }
     _handleTap(e) {
         e.stopPropagation();
@@ -3946,7 +3985,7 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
         }
         const disc = this._sunMoonActive ? { x: cx, y: cy, r: sunSize * (this._isAstroNight ? 0.55 : 0.5), clear: this._isAstroNight ? (this._moonLit ? 1 : 0) : Math.min(1, this._sunGlowVisibility) } : null;
         const dark = /^(color|images)$/.test(this._backgroundMode()) ? this._nightColors() : this._schemeDark;
-        return { schemeDark: this._schemeDark, glow, moon, disc, night: this._isAstroNight, dark, backgroundRGB: this._effectsBg, mistRGB: this._mistBg };
+        return { schemeDark: this._schemeDark, glow, moon, disc, night: this._isAstroNight, dark, backgroundRGB: this._effectsBg, mistRGB: this._mistBg, still: this._still };
     }
     _syncEffectColors() {
         const root = this._elements.root, bg = this._backgroundColor();
@@ -3987,10 +4026,12 @@ ${sel} > .button:nth-child(-n+${cols})::after { content: none; }`;
         if (now - this._lastFrameTime < this._frameInterval) return;
         this._lastFrameTime = now;
         this._drawEffects(now);
+        if (this._still && (WeatherEffects.ready(this._effects) || now > this._stillUntil)) this._stopAnimation();
     }
     _startAnimation() {
         if (this._animId === null && this._isVisible && this._effectsActive) {
             this._lastEffectsTime = performance.now();
+            this._stillUntil = this._lastEffectsTime + 5000;
             this._animId = requestAnimationFrame(this._boundAnimate);
         }
     }

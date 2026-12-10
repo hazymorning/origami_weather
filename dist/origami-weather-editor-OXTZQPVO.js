@@ -1,4 +1,7 @@
 import {
+  EDITOR_NAME
+} from "./chunk-X6YNL2WD.js";
+import {
   LAYOUT_PRESETS,
   instantiatePreset,
   localize,
@@ -3605,6 +3608,6 @@ var WeatherCardEditor = class extends i4 {
                 ${this._renderButtonContainersEditor()}</ha-expansion-panel>`;
   }
 };
-if (!customElements.get("origami-weather-editor")) {
-  customElements.define("origami-weather-editor", WeatherCardEditor);
+if (!customElements.get(EDITOR_NAME)) {
+  customElements.define(EDITOR_NAME, WeatherCardEditor);
 }

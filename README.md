@@ -1,7 +1,6 @@
 # ◪ Origami Weather
 
 <div>
-<a href="https://github.com/hazymorning/origami_weather/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/Release-V1.7-F6F4F1?labelColor=181715"></a>
 <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=hazymorning&repository=origami_weather"><img alt="Listed in the Marketplace" src="https://img.shields.io/badge/Marketplace-Listed-F6F4F1?labelColor=181715"></a>
 <a href="https://github.com/hazymorning?tab=repositories&q=origami"><img alt="Origami suite" src="https://img.shields.io/badge/Origami-Suite-F6F4F1?labelColor=181715&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNGNkY0RjEiIHN0cm9rZS13aWR0aD0iMiIvPjxwb2x5Z29uIHBvaW50cz0iMjEsMyAyMSwyMSAzLDIxIiBmaWxsPSIjRjZGNEYxIi8%2BPC9zdmc%2B"></a>
 </div>
@@ -44,10 +43,12 @@ Without the Marketplace or HACS, copy everything in `dist` from the [latest rele
 
 ## Layouts
 
+All of these layouts are ready to use. Just pick one in the cards editor.
+
 <img alt="Five Origami Weather cards: a paper landscape, a classic forecast, a house in the rain, a night sky with the moon and a detailed panel in fog" src="https://raw.githubusercontent.com/hazymorning/origami_weather/main/images/hero.webp">
 
 <details>
-<summary><b>Show the ready-made layouts</b></summary>
+<summary><b>More about the layouts</b></summary>
 
 <br>
 
@@ -84,9 +85,6 @@ A detailed weather overview for a larger spot on the dashboard.
 <sub>The screenshots use the Montserrat font. The [Origami](https://github.com/hazymorning/origami#get-started) README explains how to add it to Home Assistant.</sub>
 
 </details>
-
-> [!NOTE]
-> **You don't have to build these yourself.** Just pick the one you like in the card's editor.
 
 ## More
 
@@ -167,4 +165,4 @@ The card is made to run smoothly on wall tablets and older phones too. Pictures 
 
 </details>
 
-<sub>Origami Weather continues a hobby project from early 2026, first called Atmospheric Weather Card on an earlier GitHub account. AI is used as a tool in this project.</sub>
+<sub>Origami Weather began as Atmospheric Weather Card, a hobby project started in early 2026 on an earlier GitHub account. AI is one of the tools used in its development.</sub>

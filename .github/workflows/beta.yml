@@ -1,0 +1,36 @@
+name: Beta
+on:
+  push:
+    branches:
+      - next
+    paths:
+      - src/**
+      - dist/diorama/**
+      - package.json
+      - package-lock.json
+      - .github/workflows/beta.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: beta
+  cancel-in-progress: true
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:beta
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          touch dist-beta/.nojekyll
+          git add -f dist-beta
+          tree=$(git write-tree --prefix=dist-beta/)
+          commit=$(git commit-tree "$tree" -m "Beta build ${GITHUB_SHA::7}")
+          git push -f origin "$commit:refs/heads/beta-pages"
+          echo "Beta: https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/origami-weather.js" >> "$GITHUB_STEP_SUMMARY"

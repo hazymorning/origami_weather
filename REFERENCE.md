@@ -352,6 +352,7 @@ icon_path: /local/weather-icons/
 | `content_align_items` | `string` | — | How containers line up across the card: `start`, `center`, `end`, `stretch`, `baseline`. |
 | `card_tap_action` | `object` | — | Standard HA [tap action](https://www.home-assistant.io/dashboards/actions/) for the card background. A `toggle` with `entity: origami.<name>` flips one of the card's [switches](#buttons), or sets it to its `state`. |
 | `visibility_fade` | `boolean` | `false` | Containers fade in and out when their visibility changes. |
+| `animations` | `boolean` | *the device's setting* | Set to `false` to keep the card completely still. The sky, the effects, the icons and scrolling text stop moving, and the card stops redrawing, which saves power on wall tablets. Without it, the card stays still while the device asks for reduced motion. `true` animates anyway. |
 | `remember_switches` | `boolean` | `false` | The card's switches keep their state on this device after a reload. Cards that use the same switch name share it. |
 | `icon_path` | `string` | — | Folder of custom SVG weather icons, used by every `icon: weather` element that doesn't set its own path. |
 | `css` | `string` | — | Custom CSS, applied inside the card, for small changes without card-mod. |

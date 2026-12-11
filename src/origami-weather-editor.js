@@ -2100,6 +2100,7 @@ class WeatherCardEditor extends LitElement {
             ${this._renderDisclosure("Animation effects", html`<div class="settings-group">
                 <div class="toggle-group">
                 ${fx("animations", "Animations")}
+                ${c.animations !== false ? html`
                 ${fx("background_haze", "Background haze", null, mode === "default")}
                 ${fx("precipitation_effects", "Precipitation", this._renderSlider("precipitation_speed", "Speed", 0.25, 4, 0.05))}
                 ${fx("cloud_effects", "Clouds", this._cssTextField({ value: c.cloud_image_path, label: "Cloud image", placeholder: "/local/cloud.png", onCommit: (v) => this._updateField("cloud_image_path", v) }))}
@@ -2107,7 +2108,7 @@ class WeatherCardEditor extends LitElement {
                 ${fx("night_sky_effects", "Stars")}
                 ${fx("bird_effects", "Birds", this._renderSlider("bird_density", "Frequency", 0.25, 4, 0.25))}
                 ${fx("balloon_effects", "Balloon", this._renderSlider("balloon_density", "Frequency", 0.25, 4, 0.25))}
-                ${fx("plane_effects", "Planes", this._renderSlider("plane_density", "Frequency", 0.25, 4, 0.25))}</div></div>`)}
+                ${fx("plane_effects", "Planes", this._renderSlider("plane_density", "Frequency", 0.25, 4, 0.25))}` : ""}</div></div>`)}
             `;}
     _renderCardFrameToggle() {
         const c = this._formData || {};

@@ -8,29 +8,41 @@ on:
       - dist/diorama/**
       - package.json
       - package-lock.json
-      - .github/workflows/beta.yml
   workflow_dispatch:
-permissions:
-  contents: write
 concurrency:
-  group: beta
-  cancel-in-progress: true
+  group: beta-${{ github.ref_name }}
+  cancel-in-progress: false
 jobs:
-  beta:
+  start:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run beta.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+  beta:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: next
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm ci
       - run: npm run build:beta
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          touch dist-beta/.nojekyll
-          git add -f dist-beta
-          tree=$(git write-tree --prefix=dist-beta/)
-          commit=$(git commit-tree "$tree" -m "Beta build ${GITHUB_SHA::7}")
-          git push -f origin "$commit:refs/heads/beta-pages"
-          echo "Beta: https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/origami-weather.js" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-beta
+      - id: deploy
+        uses: actions/deploy-pages@v4

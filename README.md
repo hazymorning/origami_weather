@@ -163,6 +163,8 @@ Every layout is made of the same parts: containers hold buttons, and each button
 
 The card is made to run smoothly on wall tablets and older phones too. Pictures and the editor only load when they're needed, and if it still feels heavy on a device, turning off a few effects helps.
 
+On a wall tablet that's always on, turn off **Animations** in the editor (`animations: false`) to save power. Everything stays visible, it just stops moving.
+
 </details>
 
 <sub>Origami Weather began as Atmospheric Weather Card, a hobby project started in early 2026 on an earlier GitHub account. AI is one of the tools used in its development.</sub>

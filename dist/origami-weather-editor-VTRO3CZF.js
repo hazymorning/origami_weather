@@ -6,7 +6,7 @@ import {
   instantiatePreset,
   localize,
   localizeTemplate
-} from "./chunk-FZOPYTVB.js";
+} from "./chunk-YP37QI2A.js";
 
 // node_modules/@lit/reactive-element/css-tag.js
 /**
@@ -677,6 +677,7 @@ var KEY_ORDER = Object.freeze([
   "bg_saturation",
   "bg_blur",
   "bg_blend",
+  "animations",
   "background_haze",
   "precipitation_effects",
   "precipitation_speed",
@@ -3511,6 +3512,7 @@ var WeatherCardEditor = class extends i4 {
                 ${this._renderSlider("bg_saturation", LABELS.bg_saturation, 0, 2, 0.05, null, saturationStatus)}
                 ${this._renderSlider("bg_blend", LABELS.bg_blend, 0, 100, 1)}</div>` : ""}`)}
             ${this._renderDisclosure("Animation effects", b2`<div class="settings-group">
+                <div class="toggle-group">${fx("animations", "Animations")}</div>
                 <div class="toggle-group">
                 ${fx("background_haze", "Background haze", null, mode === "default")}
                 ${fx("precipitation_effects", "Precipitation", this._renderSlider("precipitation_speed", "Speed", 0.25, 4, 0.05))}
